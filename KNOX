@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cipher Site</title>
+  <style>
+    :root { color-scheme: dark; }
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:#0b0f17; color:#e8eefc;
+      display:flex; min-height:100vh; align-items:center; justify-content:center;
+    }
+    .card{
+      width:min(860px, 92vw);
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:18px;
+      padding:22px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    }
+    h1{ margin:0 0 8px; font-size:22px; letter-spacing:.3px; }
+    p{ margin:0 0 14px; opacity:.9; line-height:1.4; }
+    .mono{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background:rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:14px;
+      padding:14px;
+      font-size:18px;
+      word-break:break-word;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+      margin-top:14px;
+    }
+    @media (max-width: 720px){
+      .grid{ grid-template-columns:1fr; }
+    }
+    .row{
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.03);
+    }
+    label{ font-size:13px; opacity:.9; }
+    input[type="number"], input[type="range"]{
+      accent-color:#8ab4ff;
+    }
+    input[type="number"]{
+      width:84px; padding:10px 10px;
+      border-radius:12px; border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.35); color:#e8eefc;
+    }
+    button{
+      padding:10px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(138,180,255,.18);
+      color:#e8eefc;
+      cursor:pointer;
+    }
+    button:hover{ background:rgba(138,180,255,.26); }
+    .hint{
+      font-size:12px; opacity:.75; margin-top:10px;
+    }
+    .small{
+      font-size:12px; opacity:.75;
+    }
+    .divider{
+      height:1px; background:rgba(255,255,255,.10); margin:16px 0;
+    }
+    table{
+      width:100%; border-collapse:collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size:13px;
+      opacity:.95;
+    }
+    th, td{ padding:8px 10px; border-bottom:1px solid rgba(255,255,255,.08); }
+    th{ text-align:left; opacity:.85; font-family:inherit; font-weight:600; }
+    tr:hover td{ background:rgba(255,255,255,.03); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>🔐 Cipher Terminal</h1>
+    <p>This page contains a Caesar cipher. Decode the ciphertext to reveal the hidden message.</p>
+
+    <div class="mono" id="ciphertext" aria-label="Ciphertext">
+      ZSHMFNSJI 31/12/2025
+    </div>
+
+    <div class="grid">
+      <section class="row" aria-label="Decoder controls">
+        <div style="flex:1 1 220px; min-width:220px;">
+          <label for="shiftRange">Shift key (0–25)</label><br />
+          <input id="shiftRange" type="range" min="0" max="25" value="0" />
+        </div>
+
+        <div>
+          <label for="shiftNum">Key</label><br />
+          <input id="shiftNum" type="number" min="0" max="25" value="0" />
+        </div>
+
+        <div>
+          <label class="small">Actions</label><br />
+          <button id="decodeBtn" type="button">Decode</button>
+          <button id="bruteBtn" type="button">Brute-force</button>
+        </div>
+      </section>
+
+      <section aria-label="Decoded output">
+        <div class="small">Decoded text</div>
+        <div class="mono" id="output">—</div>
+        <div class="hint">Hint: It’s a Caesar cipher (try different keys).</div>
+      </section>
+    </div>
+
+    <div class="divider"></div>
+
+    <section aria-label="Brute force results">
+      <div class="small" style="margin-bottom:8px;">Brute-force table (all shifts)</div>
+      <div style="max-height:260px; overflow:auto; border-radius:14px; border:1px solid rgba(255,255,255,.10);">
+        <table>
+          <thead>
+            <tr><th>Key</th><th>Decoded</th></tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td class="small">—</td><td class="small">Press “Brute-force” to fill this table.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small" style="margin-top:10px;">
+        The correct key reveals the message: <span class="small">(no spoilers 😉)</span>
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const cipherText = "ZSHMFNSJI 31/12/2025";
+
+    function caesarDecode(text, key) {
+      // key = how many letters to shift BACK
+      let out = "";
+      for (const ch of text) {
+        const idx = alpha.indexOf(ch);
+        if (idx === -1) out += ch;
+        else out += alpha[(idx - key + 26) % 26];
+      }
+      return out;
+    }
+
+    const shiftRange = document.getElementById("shiftRange");
+    const shiftNum   = document.getElementById("shiftNum");
+    const output     = document.getElementById("output");
+    const tableBody  = document.getElementById("tableBody");
+
+    function sync(val) {
+      const v = Math.max(0, Math.min(25, Number(val) || 0));
+      shiftRange.value = v;
+      shiftNum.value = v;
+    }
+
+    function decodeNow() {
+      const key = Number(shiftNum.value) || 0;
+      output.textContent = caesarDecode(cipherText, key);
+    }
+
+    shiftRange.addEventListener("input", () => { sync(shiftRange.value); decodeNow(); });
+    shiftNum.addEventListener("input", () => { sync(shiftNum.value); decodeNow(); });
+
+    document.getElementById("decodeBtn").addEventListener("click", decodeNow);
+
+    document.getElementById("bruteBtn").addEventListener("click", () => {
+      tableBody.innerHTML = "";
+      for (let key = 0; key < 26; key++) {
+        const tr = document.createElement("tr");
+        const tdK = document.createElement("td");
+        const tdT = document.createElement("td");
+        tdK.textContent = key;
+        tdT.textContent = caesarDecode(cipherText, key);
+        tr.appendChild(tdK);
+        tr.appendChild(tdT);
+
+        tr.style.cursor = "pointer";
+        tr.title = "Click to use this key";
+        tr.addEventListener("click", () => {
+          sync(key);
+          decodeNow();
+          output.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        tableBody.appendChild(tr);
+      }
+    });
+
+    // Initialize
+    sync(0);
+    decodeNow();
+  </script>
+</body>
+</html>
